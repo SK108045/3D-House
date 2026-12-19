@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ridgeview Estates — 3D Interactive Neighborhood</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a2433;
+    color: #f8fafc;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #canvas-container {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab;
+  }
+  #canvas-container:active { cursor: grabbing; }
+  #canvas-container.walk-mode { cursor: crosshair; }
+
+  .glass {
+    background: rgba(15, 23, 36, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+  }
+
+  .title-badge {
+    position: fixed; top: 14px; left: 14px; z-index: 20;
+    padding: 10px 14px; border-radius: 14px;
+    pointer-events: auto;
+    max-width: min(300px, calc(100vw - 180px));
+  }
+  .title-badge h1 {
+    font-size: 14px; font-weight: 700; letter-spacing: -0.01em;
+    color: #fff; display: flex; align-items: center; gap: 7px;
+  }
+  .title-badge h1 .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #f59e0b; box-shadow: 0 0 10px #f59e0b;
+    flex-shrink: 0;
+  }
+  .title-badge p {
+    font-size: 11px; color: rgba(241, 245, 249, 0.72);
+    margin-top: 2px; line-height: 1.3;
+  }
+
+  .top-controls {
+    position: fixed; top: 14px; right: 14px; z-index: 20;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 3px;
+    padding: 4px; border-radius: 999px;
+  }
+  .pill-btn {
+    border: none; background: transparent; color: rgba(241, 245, 249, 0.8);
+    font-family: inherit; font-size: 11.5px; font-weight: 500;
+    padding: 6px 10px; border-radius: 999px; cursor: pointer;
+    transition: all 0.2s ease; white-space: nowrap;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .pill-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .pill-btn.active {
+    background: rgba(255, 255, 255, 0.94); color: #0f172a; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+  .pill-btn.active-amber {
+    background: #f59e0b; color: #0f172a; font-weight: 600;
+  }
+
+  .info-card {
+    position: fixed; top: 76px; left: 14px; z-index: 20;
+    width: min(268px, calc(100vw - 28px));
+    padding: 12px 14px; border-radius: 14px;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    pointer-events: auto;
+  }
+  .info-card.hidden {
+    opacity: 0; transform: translateY(-8px); pointer-events: none;
+  }
+  .info-header {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  }
+  .info-tag {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #fbbf24; font-weight: 600;
+  }
+  .info-close {
+    border: none; background: rgba(255,255,255,0.1); color: #fff;
+    width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+    font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .info-close:hover { background: rgba(255,255,255,0.22); }
+  .info-card h2 {
+    font-size: 14px; font-weight: 700; margin-top: 2px; color: #fff;
+  }
+  .info-card p {
+    font-size: 11.5px; color: rgba(241, 245, 249, 0.8);
+    line-height: 1.45; margin-top: 5px;
+  }
+  .info-chips {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;
+  }
+  .info-chip {
+    font-size: 10px; padding: 3px 7px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1); color: #e2e8f0;
+  }
+
+  .bottom-nav {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 20; max-width: calc(100vw - 120px);
+    padding: 5px; border-radius: 999px;
+    display: flex; align-items: center; gap: 3px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .bottom-nav::-webkit-scrollbar { display: none; }
+
+  .zoom-controls {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(15, 23, 36, 0.65);
+    backdrop-filter: blur(12px);
+    color: #fff; font-size: 16px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.18s ease, transform 0.12s ease;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.24);
+  }
+  .icon-btn:hover { background: rgba(30, 41, 59, 0.88); }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .hint-bar {
+    position: fixed; bottom: 18px; left: 14px; z-index: 15;
+    font-size: 10.5px; color: rgba(248, 250, 252, 0.72);
+    padding: 5px 10px; border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .walk-pad {
+    position: fixed; bottom: 68px; left: 14px; z-index: 20;
+    display: none; grid-template-columns: repeat(3, 36px); gap: 4px;
+  }
+  .walk-pad.visible { display: grid; }
+  .walk-pad button {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(15,23,36,0.68); color: #fff; font-size: 13px; font-weight: 600;
+    backdrop-filter: blur(8px); cursor: pointer;
+  }
+  .walk-pad button:active { background: #f59e0b; color: #0f172a; }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    transition: opacity 0.6s ease;
+  }
+  #loader.fade { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.15);
+    border-top-color: #f59e0b;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loader p { font-size: 13px; color: rgba(241,245,249,0.8); letter-spacing: 0.02em; }
+
+  #interact-prompt {
+    position: fixed; z-index: 40; pointer-events: none;
+    padding: 5px 11px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; color: #fef3c7;
+    background: rgba(15, 23, 36, 0.86);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    transform: translate(14px, -18px);
+    opacity: 0; transition: opacity 0.14s ease;
+    white-space: nowrap;
+  }
+  #interact-prompt.visible { opacity: 1; }
+
+  #toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    z-index: 45; pointer-events: none;
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; color: #fff;
+    background: rgba(15, 23, 36, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    opacity: 0; transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .action-dock {
+    display: flex; align-items: center; gap: 3px; flex-wrap: wrap;
+    padding: 4px; border-radius: 999px; max-width: calc(100vw - 28px);
+  }
+  .action-dock .pill-btn { padding: 5px 8.5px; font-size: 10.5px; }
+
+  @media (max-width: 760px) {
+    .hint-bar { display: none; }
+    .bottom-nav { left: 10px; transform: none; max-width: calc(100vw - 66px); bottom: 10px; }
+    .zoom-controls { bottom: 10px; right: 10px; }
+    .title-badge { padding: 8px 11px; top: 10px; left: 10px; }
+    .title-badge p { display: none; }
+    .top-controls { top: 10px; right: 10px; }
+    .pill-btn { padding: 5px 8px; font-size: 10.5px; }
+    .info-card { top: 58px; left: 10px; width: calc(100vw - 20px); max-width: 260px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="spinner"></div>
+  <p>Building Ridgeview Estates 3D neighborhood…</p>
+</div>
+
+<div id="canvas-container"></div>
+
+<div class="title-badge glass">
+  <h1><span class="dot"></span>Ridgeview Estates</h1>
+  <p>7 homes, hero villa &amp; park · Click any house to inspect</p>
+</div>
+
+<div class="top-controls">
+  <div class="pill-group glass" id="time-group" role="group" aria-label="Time of day">
+    <button class="pill-btn" data-time="morning">Morning</button>
+    <button class="pill-btn" data-time="day">Day</button>
+    <button class="pill-btn active" data-time="golden">Golden</button>
+    <button class="pill-btn" data-time="night">Night</button>
+  </div>
+  <div class="pill-group glass" id="weather-group" role="group" aria-label="Weather">
+    <button class="pill-btn active" data-weather="clear">Clear</button>
+    <button class="pill-btn" data-weather="rainy">Rainy</button>
+  </div>
+  <div class="pill-group glass" role="group" aria-label="Navigation mode">
+    <button class="pill-btn active" id="btn-orbit">Orbit</button>
+    <button class="pill-btn" id="btn-walk">Walk</button>
+    <button class="pill-btn" id="btn-enter" style="color:#fbbf24;font-weight:600" title="Enter the Hero Villa interior">Enter Villa</button>
+    <button class="pill-btn" id="btn-auto" title="Toggle gentle auto-orbit">Auto</button>
+  </div>
+  <div class="action-dock glass" id="action-dock" role="group" aria-label="Interactive house actions">
+    <button class="pill-btn active-amber" id="act-door" title="Open/Close Front Door (O)">Door</button>
+    <button class="pill-btn" id="act-garage" title="Open/Close Garage Door (G)">Garage</button>
+    <button class="pill-btn active-amber" id="act-lights" title="Cycle House Lights (L)">Lights</button>
+    <button class="pill-btn" id="act-tv" title="Change Living Room TV Channel">TV</button>
+    <button class="pill-btn active-amber" id="act-fire" title="Toggle Fireplaces">Fire</button>
+    <button class="pill-btn" id="act-jets" title="Toggle Pool Water Jets">Jets</button>
+    <button class="pill-btn active" id="act-sfx" title="Toggle Sound Effects">SFX</button>
+  </div>
+</div>
+<div id="interact-prompt">Click to interact</div>
+<div id="toast"></div>
+
+<div class="info-card glass hidden" id="info-card">
+  <div class="info-header">
+    <div>
+      <div class="info-tag" id="info-tag">Featured Residence</div>
+      <h2 id="info-title">Hero Modern Villa</h2>
+    </div>
+    <button class="info-close" id="info-close" aria-label="Close details">×</button>
+  </div>
+  <p id="info-desc"></p>
+  <div class="info-chips" id="info-chips"></div>
+</div>
+
+<div class="hint-bar glass" id="hint-bar">Drag to orbit · Scroll to zoom · WASD / right-drag to pan</div>
+
+<div class="walk-pad" id="walk-pad" aria-label="Walk controls">
+  <div></div>
+  <button id="wp-fwd" aria-label="Walk forward">↑</button>
+  <div></div>
+  <button id="wp-left" aria-label="Strafe left">←</button>
+  <button id="wp-back" aria-label="Walk backward">↓</button>
+  <button id="wp-right" aria-label="Strafe right">→</button>
+</div>
+
+<div class="bottom-nav glass" id="viewpoint-bar" role="navigation" aria-label="Neighborhood viewpoints"></div>
+
+<div class="zoom-controls">
+  <button class="icon-btn" id="btn-zoom-in" title="Zoom in">+</button>
+  <button class="icon-btn" id="btn-zoom-out" title="Zoom out">−</button>
+  <button class="icon-btn" id="btn-reset" title="Reset view" style="font-size:13px">⌂</button>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
