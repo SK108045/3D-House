@@ -34,6 +34,7 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
   }
 
+  /* Top-left title card */
   .title-badge {
     position: fixed; top: 14px; left: 14px; z-index: 20;
     padding: 10px 14px; border-radius: 14px;
@@ -54,6 +55,7 @@
     margin-top: 2px; line-height: 1.3;
   }
 
+  /* Top-right controls */
   .top-controls {
     position: fixed; top: 14px; right: 14px; z-index: 20;
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
@@ -78,6 +80,7 @@
     background: #f59e0b; color: #0f172a; font-weight: 600;
   }
 
+  /* Info card */
   .info-card {
     position: fixed; top: 76px; left: 14px; z-index: 20;
     width: min(268px, calc(100vw - 28px));
@@ -116,6 +119,7 @@
     background: rgba(255, 255, 255, 0.1); color: #e2e8f0;
   }
 
+  /* Bottom viewpoint bar */
   .bottom-nav {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
     z-index: 20; max-width: calc(100vw - 120px);
@@ -125,6 +129,7 @@
   }
   .bottom-nav::-webkit-scrollbar { display: none; }
 
+  /* Bottom-right zoom buttons */
   .zoom-controls {
     position: fixed; bottom: 14px; right: 14px; z-index: 20;
     display: flex; flex-direction: column; gap: 5px;
@@ -142,6 +147,7 @@
   .icon-btn:hover { background: rgba(30, 41, 59, 0.88); }
   .icon-btn:active { transform: scale(0.94); }
 
+  /* Subtle bottom-left hint */
   .hint-bar {
     position: fixed; bottom: 18px; left: 14px; z-index: 15;
     font-size: 10.5px; color: rgba(248, 250, 252, 0.72);
@@ -149,6 +155,7 @@
     pointer-events: none;
   }
 
+  /* Walk mode virtual controls (mobile & convenience) */
   .walk-pad {
     position: fixed; bottom: 68px; left: 14px; z-index: 20;
     display: none; grid-template-columns: repeat(3, 36px); gap: 4px;
@@ -162,6 +169,7 @@
   }
   .walk-pad button:active { background: #f59e0b; color: #0f172a; }
 
+  /* Loading overlay */
   #loader {
     position: fixed; inset: 0; z-index: 100;
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -178,6 +186,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #loader p { font-size: 13px; color: rgba(241,245,249,0.8); letter-spacing: 0.02em; }
 
+  /* Interactive hover tooltip */
   #interact-prompt {
     position: fixed; z-index: 40; pointer-events: none;
     padding: 5px 11px; border-radius: 999px;
@@ -191,6 +200,7 @@
   }
   #interact-prompt.visible { opacity: 1; }
 
+  /* Toast notification */
   #toast {
     position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-8px);
     z-index: 45; pointer-events: none;
@@ -204,6 +214,7 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* Compact Interactive Quick-Action Dock */
   .action-dock {
     display: flex; align-items: center; gap: 3px; flex-wrap: wrap;
     padding: 4px; border-radius: 999px; max-width: calc(100vw - 28px);
@@ -297,6 +308,10 @@
   <button class="icon-btn" id="btn-reset" title="Reset view" style="font-size:13px">⌂</button>
 </div>
 
-<script src="js/app.js"></script>
+<script src="js/01-textures.js"></script>
+<script src="js/02-environment.js"></script>
+<script src="js/03-hero-house.js"></script>
+<script src="js/04-neighborhood.js"></script>
+<script src="js/05-controls.js"></script>
 </body>
 </html>
